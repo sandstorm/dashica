@@ -345,9 +345,12 @@ spaces and one trailing `;`:
 - **read-only:** `Client.Query` asks ClickHouse with HTTP GET, which ClickHouse runs read-only (`readonly=2` unless the
   user's profile is stricter); the handler also sets `readonly=2` in the query's settings, so the intent is in the
   code. ClickHouse then refuses `INSERT`, `ALTER`, `DROP`, `CREATE` and `SET readonly = 0` with `READONLY` (code 164).
-  **To check** on 26.10 (`clickhouse local`, then an integration test against CI's ClickHouse): an `INSERT`, a
-  `CREATE TABLE` and a `SETTINGS readonly = 0` clause each fail with code 164. All authenticated users are trusted
-  (the instance's trust model); read-only and `explore_enabled` still apply.
+  ✅ Checked 2026-12-03 on 26.10 (`clickhouse local`; CI's ClickHouse runs the clause without an error, asserted by
+  `rows_e2e_test.go`): an `INSERT` and a `CREATE TABLE` fail already in the transport's `DESCRIBE` (syntax error,
+  §4.7); a `SETTINGS readonly = 0` clause of the text sits in the LIMIT's subquery, where ClickHouse ignores it
+  without an error: the query still runs with `readonly=2` (`getSetting('readonly')` answers 2). Only at the top
+  level does it fail with 164. All authenticated users are trusted (the instance's trust model); read-only and
+  `explore_enabled` still apply.
 - **the row limit:** a `LIMIT` around the text, `SELECT * FROM (\n<text>\n) LIMIT 100000` (`limited` in `rows.go`):
   exactly that many rows at most, without an error; the text's own `SETTINGS` cannot lift it (`readonly=2` lets the
   text change settings, so `max_result_rows` could be set back to 0), and its subqueries run in full
@@ -390,10 +393,11 @@ parameters in the answer), a chart's own placeholder kept; 404 for `/sql` and `e
 `workbench.json`'s `explore`. Against CI's ClickHouse (`rows_e2e_test.go`, blocked in the sandbox): the chart's SQL
 with its parameters, run as an edited query, gives the chart's rows; a value with `\n`, `\t`, `\\` and `'`, a
 `DateTime64` with a time zone and a `Nullable` NULL sent again as parameters answer what the chart binds;
-`exploreSql` refuses an `INSERT` and `readonly = 0` (164) and stops at the limit. vitest: the two states from the
-hash, the parameters listed and carried by Run (`param_<name>`), Reset as a navigation, a draft kept over a refresh,
-the edited note, an error with the editor kept, no selection while edited; with Explore off the extension registers
-only the greyed "Explore (from scratch)". Playwright (`e2e/explore-view.spec.ts`, skipped while Explore is off): open the view, the
+`exploreSql` refuses an `INSERT`, keeps `readonly=2` against `SETTINGS readonly = 0`, stops at the limit. vitest: the
+two states from the hash, the parameters listed and carried by Run (`param_<name>`), Reset as a navigation, a draft
+kept over a refresh, the edited note, an error with the editor kept, no selection while edited; with Explore off the
+extension registers only the greyed "Explore (from scratch)". Playwright (`e2e/explore-view.spec.ts`, skipped while
+Explore is off): open the view, the
 editor open with `{__from}` listed, delete the `GROUP BY`, Run (more rows, the note, `exploreSql` and `param___from`
 in the URL), reload (still edited), Reset.
 
@@ -490,7 +494,7 @@ The Explore parts of the workbench batch (workbench §3.14, steps 8g–8k); each
 | Risk | Mitigation |
 |---|---|
 | Edited SQL reads any table the chart's ClickHouse user can read, raw data included (IPs, user ids) | only with `explore_enabled`, default off; read-only (GET, `readonly=2`); the chart's connection only; all authenticated users are trusted today, permissions per viewer later at the same place (§4.7) |
-| Edited SQL writes or changes settings back (`INSERT`, `SETTINGS readonly = 0`) | ClickHouse refuses it read-only (code 164); **to check** on 26.10 with an integration test (§4.7) |
+| Edited SQL writes or changes settings back (`INSERT`, `SETTINGS readonly = 0`) | a write is a syntax error in the transport's `DESCRIBE`; `SETTINGS readonly = 0` in the LIMIT's subquery is ignored, the query keeps `readonly=2` (checked on 26.10, `rows_e2e_test.go`, §4.7) |
 | A value of the chart's SQL becomes SQL (`'`, `\`) | since step 8g no value is written into the text: the parameters are sent back as `param_<name>` and ClickHouse binds them (§4.7); the pills' conditions are the server's own, signed (workbench §3.8) |
 | The chart's SQL with its parameters, run as an edited query, differs from what the chart ran | the same text and values, bound by ClickHouse as for the chart; integration test: the same rows as the chart (`rows_e2e_test.go`, to check in CI) |
 | A selection from an edited query's rows filters on columns the charts do not have, and the page goes empty | the view offers no selection while edited (§4.7) |
@@ -516,7 +520,8 @@ The Explore parts of the workbench batch (workbench §3.14, steps 8g–8k); each
    written, not run: the sandbox reaches no ClickHouse and no browser), deviations:
    - **Writes fail before ClickHouse runs them:** the transport describes every Arrow query as a subquery
      (`DESCRIBE (<text>)`, `ensureArrowCompatible`), where an `INSERT` or `CREATE` is a syntax error (code 62), not
-     `READONLY` (164); `readonly=2` is still set and refuses `SETTINGS readonly = 0` (to check: 164 on 26.10). A user
+     `READONLY` (164); `readonly=2` is still set, and a `SETTINGS readonly = 0` of the text, inside the LIMIT's
+     subquery, is ignored without an error: the query keeps `readonly=2` (✅ checked 2026-12-03 on 26.10). A user
      whose profile is `readonly = 1` can change no setting, so `/query` fails for it already; nothing new.
    - **The gate** is `editable(explore, needs, handler)` in `widget_common.go`, `needs` saying which request requires
      Explore (`/sql`: each, `/rows`: one with `xsql`); `HandleEditedRows(queryObj, text, limit, w, r)` takes the limit;

@@ -3,7 +3,7 @@
 
 services:
   clickhouse:
-    image: "clickhouse/clickhouse-server:25.3.2"
+    image: "clickhouse/clickhouse-server:26.10.2"
     container_name: dashica-dev-clickhouse
     ulimits:
       nofile: 262144

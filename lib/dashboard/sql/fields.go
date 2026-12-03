@@ -163,9 +163,10 @@ func IsCategory(f SqlField) bool {
 
 // IsConstantColumn is whether `sqlText` (a SQL file's or string's query) selects a lone literal as the column `column`
 // of its result (`'darkred' AS color`), in one of its SELECTs: a fixed colour or label, which filters nothing. It
-// matches the text with a regular expression.
+// matches the text with a regular expression: the literal right after SELECT (DISTINCT) or a comma, so that the end
+// of an expression (`x + 1 AS next`) is none.
 func IsConstantColumn(sqlText, column string) bool {
-	constant := regexp.MustCompile(`(?i)(?:^|[\s,])(?:'(?:[^'\\]|\\.)*'|-?[0-9]+(?:\.[0-9]+)?)\s+AS\s+` + "`?" + regexp.QuoteMeta(column) + "`?" + `(?:[\s,]|$)`)
+	constant := regexp.MustCompile(`(?i)(?:^|,|\bSELECT(?:\s+DISTINCT)?\s)\s*(?:'(?:[^'\\]|\\.)*'|-?[0-9]+(?:\.[0-9]+)?)\s+AS\s+` + "`?" + regexp.QuoteMeta(column) + "`?" + `(?:[\s,]|$)`)
 	return constant.MatchString(sqlText)
 }
 

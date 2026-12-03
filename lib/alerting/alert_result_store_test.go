@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/sandstorm/dashica/lib/clickhouse"
@@ -21,9 +22,12 @@ func TestAlertResultStore(t *testing.T) {
 	require.NoError(t, err)
 	currentTime := config.NewVirtualTimeProvider()
 	alertResultStore := NewAlertResultStore(logger, clickhouseClient)
+	// days a week back: dashica_alert_events keeps an event a year (its TTL), ClickHouse drops an older one on insert
+	day := time.Now().UTC().AddDate(0, 0, -7).Format(time.DateOnly)
+	nextDay := time.Now().UTC().AddDate(0, 0, -6).Format(time.DateOnly)
 
 	t.Run("PersistResultAndNotifyIfChanged - updates in-memory state and database", func(t *testing.T) {
-		require.NoError(t, currentTime.SetTime("2025-04-04 10:00:01"))
+		require.NoError(t, currentTime.SetTime(day+" 10:00:01"))
 		require.NoError(t, alertResultStore.ClearAll())
 		require.NoError(t, alertResultStore.LoadAlertStatusIntoMemory())
 		require.Empty(t, alertResultStore.currentAlertStatus)
@@ -90,7 +94,7 @@ func TestAlertResultStore(t *testing.T) {
 	})
 
 	t.Run("PersistResultAndNotifyIfChanged - persists error if notification failed", func(t *testing.T) {
-		require.NoError(t, currentTime.SetTime("2025-04-04 10:00:01"))
+		require.NoError(t, currentTime.SetTime(day+" 10:00:01"))
 		require.NoError(t, alertResultStore.ClearAll())
 		require.NoError(t, alertResultStore.LoadAlertStatusIntoMemory())
 		require.Empty(t, alertResultStore.currentAlertStatus)
@@ -115,7 +119,7 @@ func TestAlertResultStore(t *testing.T) {
 	})
 
 	t.Run("PersistResultAndNotifyIfChanged - force inserts new result every day directly after midnight", func(t *testing.T) {
-		require.NoError(t, currentTime.SetTime("2025-04-04 15:00:01"))
+		require.NoError(t, currentTime.SetTime(day+" 15:00:01"))
 		require.NoError(t, alertResultStore.ClearAll())
 		require.NoError(t, alertResultStore.LoadAlertStatusIntoMemory())
 		require.Empty(t, alertResultStore.currentAlertStatus)
@@ -128,7 +132,7 @@ func TestAlertResultStore(t *testing.T) {
 			Timestamp: currentTime.Now(),
 		}, noNotification))
 
-		require.NoError(t, currentTime.SetTime("2025-04-05 00:05:01")) // next day
+		require.NoError(t, currentTime.SetTime(nextDay+" 00:05:01")) // next day
 		require.NoError(t, alertResultStore.PersistResultAndNotifyIfChanged(alertId, &AlertResult{
 			State:     AlertStateWarn,
 			Message:   "Warning 2 - PERSISTED",
