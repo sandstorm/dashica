@@ -136,26 +136,31 @@ func TestHandleSql_ItsParametersSentAgainAreTheValuesTheChartBinds(t *testing.T)
 	}
 }
 
-func TestHandleEditedRows_IsReadOnly(t *testing.T) {
-	// a statement other than SELECT fails already in the transport's DESCRIBE (<text>), as a syntax error; a SELECT
-	// that changes `readonly` back fails with READONLY
-	tests := map[string]struct {
-		text string
-		want string
-	}{
-		"CREATE":        {text: "CREATE TABLE dashica_edited_query_test (a UInt8) ENGINE = Memory", want: "Syntax error"},
-		"INSERT":        {text: "INSERT INTO FUNCTION null('a UInt8') VALUES (1)", want: "Syntax error"},
-		"readonly back": {text: "SELECT 1 SETTINGS readonly = 0", want: "READONLY"},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			_, err := editedRows(t, tt.text, nil, 100)
+// readonlyBack is a SELECT that sets `readonly` back to 0 and answers the `readonly` it runs with as `readonly=<n>`:
+// inside the LIMIT's subquery ClickHouse ignores the clause, the query stays read-only (`readonly=2`).
+const readonlyBack = "SELECT concat('readonly=', toString(getSetting('readonly'))) AS r SETTINGS readonly = 0"
 
-			if err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Errorf("want %s, got %v", tt.want, err)
+func TestHandleEditedRows_IsReadOnly(t *testing.T) {
+	// a statement other than SELECT fails already in the transport's DESCRIBE (<text>), as a syntax error
+	for name, text := range map[string]string{
+		"CREATE": "CREATE TABLE dashica_edited_query_test (a UInt8) ENGINE = Memory",
+		"INSERT": "INSERT INTO FUNCTION null('a UInt8') VALUES (1)",
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := editedRows(t, text, nil, 100)
+
+			if err == nil || !strings.Contains(err.Error(), "Syntax error") {
+				t.Errorf("want Syntax error, got %v", err)
 			}
 		})
 	}
+	t.Run("readonly back", func(t *testing.T) {
+		rec, err := editedRows(t, readonlyBack, nil, 100)
+
+		if err != nil || !bytes.Contains(rec.Body.Bytes(), []byte("readonly=2")) {
+			t.Errorf("want readonly=2, got %v: %s", err, rec.Body)
+		}
+	})
 }
 
 func TestHandleEditedRows_AnswersExactlyTheLimitWithoutAnError(t *testing.T) {
@@ -194,7 +199,7 @@ func TestConnectionRowsHandler_AnswersTheQueryWithItsParametersReadOnly(t *testi
 	if rec.Code != http.StatusOK || rec.Header().Get("X-Dashica-Rows-Limit") != "100000" || bytes.Count(rec.Body.Bytes(), []byte("dashica-blank")) != 3 {
 		t.Errorf("status %d, headers %v: %s", rec.Code, rec.Header(), rec.Body)
 	}
-	if rec := ask("SELECT 1 SETTINGS readonly = 0"); rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "READONLY") {
+	if rec := ask(readonlyBack); rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte("readonly=2")) {
 		t.Errorf("readonly back: status %d: %s", rec.Code, rec.Body)
 	}
 }
