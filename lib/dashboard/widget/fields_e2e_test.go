@@ -31,15 +31,19 @@ func askClickHouse(t *testing.T, chart withQuery, path string) *httptest.Respons
 }
 
 func TestFields_TheColumnsFromTheSchemaTheComputedFieldsDescribed(t *testing.T) {
-	builder := NewBarVertical(sql.New(sql.From("system.one"))).X(sql.Field("toString(dummy)").WithAlias("shown")).Y(sql.Count()).Fill(sql.Field("dummy"))
-	file := NewBarVertical(sql.FromString("SELECT toUInt16(dummy) + 1 AS next, count() AS cnt FROM system.one WHERE {{DASHICA_FILTERS}} GROUP BY next").With(sql.Table("system.one"))).
+	// a table of the test data with `timestamp`, which the time range's condition compares
+	builder := NewBarVertical(sql.New(sql.From("mv_caddy_accesslog"))).X(sql.Field("toString(status)").WithAlias("shown")).Y(sql.Count()).Fill(sql.Field("status"))
+	file := NewBarVertical(sql.FromString("SELECT toUInt16(status) + 1 AS next, count() AS cnt FROM mv_caddy_accesslog WHERE {{DASHICA_FILTERS}} GROUP BY next").With(sql.Table("mv_caddy_accesslog"))).
 		X(sql.NewFieldAlias("next")).Y(sql.NewFieldAlias("cnt"))
+	columns := `"columns":[{"name":"customer_tenant","type":"LowCardinality(String)"},{"name":"customer_project","type":"LowCardinality(String)"},` +
+		`{"name":"host_group","type":"LowCardinality(String)"},{"name":"host_name","type":"LowCardinality(String)"},{"name":"timestamp","type":"DateTime64(6)"},` +
+		`{"name":"request__method","type":"LowCardinality(String)"},{"name":"status","type":"UInt16"}]`
 	for name, tt := range map[string]struct {
 		chart withQuery
 		want  string
 	}{
-		"a builder query": {builder, `{"columns":[{"name":"dummy","type":"UInt8"}],"computed":[{"name":"shown","type":"String"}]}`},
-		"a SQL string":    {file, `{"columns":[{"name":"dummy","type":"UInt8"}],"computed":[{"name":"next","type":"UInt32"}]}`},
+		"a builder query": {builder, `{` + columns + `,"computed":[{"name":"shown","type":"String"}]}`},
+		"a SQL string":    {file, `{` + columns + `,"computed":[{"name":"next","type":"UInt32"}]}`},
 	} {
 		rec := askClickHouse(t, tt.chart, "/fields?time=1h")
 		if got := strings.TrimSpace(rec.Body.String()); rec.Code != http.StatusOK || got != tt.want {

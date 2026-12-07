@@ -94,12 +94,14 @@ func TestIsConstantColumn_ALiteralSelectedAsTheColumn(t *testing.T) {
     replaceOne(customer_project, 'oekokiste.', '') as instance,
     count(*)                                       as counter,
     42 AS ` + "`answer`" + `,
-    CAST('1' AS String) AS one
+    CAST('1' AS String) AS one,
+    toUInt16(status) + 1 AS next,
+    total - 2 AS less
 FROM mv_oekokiste_shop
 WHERE {{DASHICA_FILTERS}}
 UNION ALL
 SELECT 'error' as status, 'darkred' as color, …`
-	for column, want := range map[string]bool{"status": true, "color": true, "answer": true, "instance": false, "counter": false, "String": false, "one": false, "col": false} {
+	for column, want := range map[string]bool{"status": true, "color": true, "answer": true, "instance": false, "counter": false, "String": false, "one": false, "col": false, "next": false, "less": false} {
 		if got := IsConstantColumn(text, column); got != want {
 			t.Errorf("%s: got %v", column, got)
 		}
