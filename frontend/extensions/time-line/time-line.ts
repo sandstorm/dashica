@@ -4,6 +4,7 @@ import type { QueryResult, WidgetContext, WidgetOf } from '../../hosts/widgets/w
 import { ChartFrame, type DrawOptions } from '../chart-library/chart-frame';
 import { SchemaAnalyzer } from '../chart-library/schema';
 import { filterOnClick } from '../chart-library/filter-on-click';
+import { formatMeasureTick } from '../chart-library/measure-axis';
 import { bucketSizeOf, formatTipTime, resolvedTimeRangeOf, TIP_LINE_WIDTH, timeAxisLabel } from '../chart-library/time-axis';
 import { timeBrush } from '../chart-library/time-brush';
 import { timeCursor } from '../chart-library/time-cursor';
@@ -75,6 +76,7 @@ function drawTimeLine(data: QueryResult, widget: WidgetOf<'timeLine'>, options: 
       label: props.y.alias,
       grid: true,
       axis: true,
+      tickFormat: formatMeasureTick,
     },
     color: props.color ?? {
       legend: true,

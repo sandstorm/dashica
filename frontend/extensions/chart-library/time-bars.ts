@@ -4,6 +4,7 @@ import type { QueryResult, WidgetContext } from '../../hosts/widgets/widgets';
 import type { DrawOptions } from './chart-frame';
 import { SchemaAnalyzer } from './schema';
 import { filterOnClick } from './filter-on-click';
+import { formatMeasureTick } from './measure-axis';
 import { bucketSizeOf, resolvedTimeRangeOf, timeAxisLabel, timeBucketTip } from './time-axis';
 import { timeBrush } from './time-brush';
 import { timeCursor } from './time-cursor';
@@ -39,6 +40,8 @@ export function drawTimeBars(
     x1: x,
     x2: (d: Record<string, number>) => d[x] + xBucketSize,
     y: schema.requiredColumn(props.y.alias, 'y'),
+    // Alert queries ignore the time range. Without this filter, an old spike outside it would stretch the y axis.
+    filter: range ? (d: Record<string, number>) => d[x] + xBucketSize > range.from && d[x] < range.to : undefined,
     fx: props.fx?.alias,
     fy: props.fy?.alias,
     order: props.stack?.order,
@@ -71,6 +74,7 @@ export function drawTimeBars(
       grid: true,
       axis: true,
       transform: perSecond,
+      tickFormat: formatMeasureTick,
     },
     color: props.color ?? {
       legend: true,

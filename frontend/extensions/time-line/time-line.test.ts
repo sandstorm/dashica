@@ -51,6 +51,13 @@ describe('timeLine', () => {
     expect(perHostElement.querySelectorAll('svg [aria-label="line"] path')).toHaveLength(2);
   });
 
+  it('shortens the large numbers of its y axis', async () => {
+    testbed.serve('/p/shop/api/1/query', { time: [T0, T0 + QUARTER], cnt: [10000, 30000] });
+    const { widgetContainer } = testbed.render({ type: 'timeLine', props: { x: { kind: 'expr', alias: 'time', xBucketSizeMs: QUARTER }, y: { kind: 'count', alias: 'cnt' } }, dataUrl: '/p/shop/api/1', filterable });
+    await inView();
+    expect([...widgetContainer.querySelectorAll('svg g[aria-label="y-axis tick label"] text')].map((tick) => tick.textContent).at(-1)).toBe('30k');
+  });
+
   describe('a click', () => {
     const x = { kind: 'expr' as const, alias: 'time', xBucketSizeMs: QUARTER };
     const y = { kind: 'count' as const, alias: 'cnt' };

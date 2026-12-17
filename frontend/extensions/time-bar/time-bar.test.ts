@@ -40,6 +40,15 @@ describe('timeBar', () => {
     expect(widgetContainer.querySelector('.d-chart-frame__body svg .overlay')).not.toBeNull();
   });
 
+  it('shortens the large numbers of its y axis', async () => {
+    testbed.serve('/p/shop/api/1/query', { time: [Date.UTC(2026, 9, 29, 10)], cnt: [30000] });
+    const { widgetContainer } = testbed.render({ type: 'timeBar', props: { x: { kind: 'expr', alias: 'time', xBucketSizeMs: 900000 }, y: { kind: 'count', alias: 'cnt' } }, dataUrl: '/p/shop/api/1', filterable });
+    testbed.resize(640);
+    testbed.scrollIntoView();
+    await settle();
+    expect([...widgetContainer.querySelectorAll('svg g[aria-label="y-axis tick label"] text')].map((tick) => tick.textContent).at(-1)).toBe('30k');
+  });
+
   describe('a click', () => {
     /** The data points the last click showed, as "level = error". */
     const offered = () => offers.at(-1)?.dataPoints.map(({ field, value }) => `${field} = ${value}`);
