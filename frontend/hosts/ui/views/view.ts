@@ -33,7 +33,7 @@ export function createView(options: ViewOptions): HTMLElement {
   };
   const toggleElement: HTMLButtonElement = html`<button type="button" class="d-view__toggle" aria-controls=${bodyContainer.id}
     onclick=${() => choose(toggleElement.getAttribute('aria-expanded') === 'true')} onkeydown=${onkeydown}>
-    ${createElement(ChevronRight, { width: 16, height: 16, class: 'd-view__chevron', 'aria-hidden': 'true' })}
+    ${createElement(ChevronRight, { class: 'd-view__chevron', 'aria-hidden': 'true' })}
     <span class="d-view__title">${title}</span>
     ${description ? html`<span class="d-view__description">${description}</span>` : ''}
   </button>`;

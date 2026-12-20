@@ -115,7 +115,7 @@ class FilterBar {
   readonly #addButtonElement: HTMLButtonElement = html`<button
     type="button"
     class="d-button d-button--ghost"
-    title="Add a filter on a column or field of the page's tables">${createElement(ListFilterPlus, { width: 16, height: 16 })}Add filter</button>`;
+    title="Add a filter on a column or field of the page's tables">${createElement(ListFilterPlus)}Add filter</button>`;
   readonly filterBarContainer: HTMLElement = html`<div class="d-filter-bar">${this.#chipsContainer}${this.#buttonsContainer}</div>`;
   #pageButtons: readonly FilterButton[] = [];
   #tables: readonly FilterableTable[] = [];
@@ -209,7 +209,7 @@ class FilterBar {
         class="d-filter-chip__remove"
         title=${`Remove ${whole}`}
         aria-label=${`Remove ${whole}`}
-        onclick=${() => this.#remove(index)}>${createElement(X, { width: 12, height: 12 })}</button>
+        onclick=${() => this.#remove(index)}>${createElement(X)}</button>
     </span>`;
   }
 
@@ -238,7 +238,7 @@ class FilterBar {
         class="d-filter-chip__remove"
         title=${`Remove ${label}`}
         aria-label=${`Remove ${label}`}
-        onclick=${() => this.#remove(index)}>${createElement(X, { width: 12, height: 12 })}</button>
+        onclick=${() => this.#remove(index)}>${createElement(X)}</button>
     </span>`;
   }
 

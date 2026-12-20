@@ -26,6 +26,11 @@
   cursor: pointer;
 }
 
+.d-schema__summary svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
 .d-schema__summary:hover {
   background: var(--color-hover);
 }

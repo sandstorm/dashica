@@ -21,7 +21,7 @@ function renderCollapsible(widgetContainer: HTMLElement, widget: WidgetOf<'colla
   const children = Object.entries(widget.children ?? {}).sort(([a], [b]) => Number(a) - Number(b));
   const groupContainer: HTMLDetailsElement = html`<details class="d-collapsible">
     <summary class="d-collapsible__title">
-      ${createElement(ChevronRight, { width: 16, height: 16, class: 'd-collapsible__chevron' })}
+      ${createElement(ChevronRight, { class: 'd-collapsible__chevron' })}
       <span>${widget.props.title ?? ''}</span>
       <span class="d-collapsible__count">· ${children.length === 1 ? '1 widget' : `${children.length} widgets`}</span>
     </summary>

@@ -128,7 +128,7 @@ class DashboardsMenu {
   #favorite(entry: MenuGroupEntry, favorites: readonly MenuGroupEntry[], group?: string): HTMLElement {
     const rowElement = this.#entry('Favorites', entry, favorites, group);
     const gripElement = html`<span class="d-dashboards-menu__grip" aria-hidden="true" title="Drag to move (or Alt+↑ / Alt+↓)"
-      onpointerdown=${(event: PointerEvent) => this.#drag(event, rowElement)}>${createElement(GripVertical, { width: 14, height: 14 })}</span>`;
+      onpointerdown=${(event: PointerEvent) => this.#drag(event, rowElement)}>${createElement(GripVertical)}</span>`;
     rowElement.prepend(gripElement);
     rowElement.querySelector('a')!.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
     rowElement.addEventListener('keydown', (event) => {

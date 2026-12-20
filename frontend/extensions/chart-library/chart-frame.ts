@@ -47,7 +47,7 @@ export class ChartFrame {
     this.#options = options;
     const browserWindow = widgetContainer.ownerDocument.defaultView!;
     // its three dots thicker than lucide's: at 16px they are ~2.7px wide and barely show on the dark raised surface
-    const menuIconElement = createElement(EllipsisVertical, { width: 16, height: 16, 'stroke-width': 3 });
+    const menuIconElement = createElement(EllipsisVertical, { 'stroke-width': 3 });
     this.#spinnerElement = html`<div class="d-chart-frame__spinner" title="Refreshing…" hidden><span class="d-spinner"></span></div>`;
     this.#shimmerElement = html`<div class="d-chart-frame__shimmer"></div>`;
     this.#bodyContainer = html`<div class="d-chart-frame__body" style=${options.height ? { 'min-height': `${options.height}px` } : {}}></div>`;

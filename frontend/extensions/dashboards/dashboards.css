@@ -11,7 +11,7 @@
 
 /* the entries' text below the view's title: the chevron's width and gap less the item's own padding */
 .d-dashboards-menu__entries {
-  padding-left: calc(var(--space-1) + 16px + var(--space-1) - var(--space-2));
+  padding-left: calc(var(--space-1) + var(--icon-size) + var(--space-1) - var(--space-2));
 }
 
 .d-dashboards-menu__group-name {
@@ -71,6 +71,11 @@
   touch-action: none;
   transform: translateY(-50%);
   transition: opacity var(--duration-fast);
+}
+
+.d-dashboards-menu__grip svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
 }
 
 .d-dashboards-menu__entry:hover > .d-dashboards-menu__grip,

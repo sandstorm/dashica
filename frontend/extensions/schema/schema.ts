@@ -129,7 +129,7 @@ export function drawPageTables(all: readonly string[], tables: readonly PageTabl
       (error: unknown) => void bodyContainer.replaceChildren(errorNotice(error)),
     );
     return html`<details class="d-schema__node" data-testid="schema-connection" open>
-      <summary class="d-schema__summary">${createElement(Database, { width: 14, height: 14, 'aria-hidden': 'true' })}<span class="d-schema__name">${name}</span></summary>
+      <summary class="d-schema__summary">${createElement(Database, { 'aria-hidden': 'true' })}<span class="d-schema__name">${name}</span></summary>
       ${bodyContainer}
     </details>`;
   });
@@ -200,7 +200,7 @@ export function drawTable(table: SchemaTable): HTMLElement {
 function connectionNode(name: string, schemas: Schemas): { connectionElement: HTMLDetailsElement; refresh(): Promise<void> } {
   const bodyContainer: HTMLElement = html`<div class="d-schema__children"></div>`;
   const connectionElement: HTMLDetailsElement = html`<details class="d-schema__node" data-testid="schema-connection">
-    <summary class="d-schema__summary">${createElement(Database, { width: 14, height: 14, 'aria-hidden': 'true' })}<span class="d-schema__name">${name}</span></summary>
+    <summary class="d-schema__summary">${createElement(Database, { 'aria-hidden': 'true' })}<span class="d-schema__name">${name}</span></summary>
     ${bodyContainer}
   </details>`;
   /** Drawn (or drawing); `false` until it is opened, again after a failure. */
