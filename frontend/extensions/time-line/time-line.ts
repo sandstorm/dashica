@@ -4,6 +4,7 @@ import type { QueryResult, WidgetContext, WidgetOf } from '../../hosts/widgets/w
 import { ChartFrame, type DrawOptions } from '../chart-library/chart-frame';
 import { SchemaAnalyzer } from '../chart-library/schema';
 import { filterOnClick } from '../chart-library/filter-on-click';
+import { drawPlotWithLegend } from '../chart-library/legend-filter';
 import { formatMeasureTick } from '../chart-library/measure-axis';
 import { bucketSizeOf, formatTipTime, resolvedTimeRangeOf, TIP_LINE_WIDTH, timeAxisLabel } from '../chart-library/time-axis';
 import { timeBrush } from '../chart-library/time-brush';
@@ -11,8 +12,9 @@ import { timeCursor } from '../chart-library/time-cursor';
 
 /**
  * The widget type `timeLine`: a line over time (`x`) through its measure (`y`), over the time range the server queried;
- * a line per value of `strokeField` (or of `zField`, in one color), else one in the color `stroke`. A click on a line
- * shows the data point menu of its `filterable` fields (`filterOnClick`).
+ * a line per value of `strokeField` (or of `zField`, in one color), else one in the color `stroke`; its legend shows
+ * the lines the viewer picks (`drawPlotWithLegend`). A click on a line shows the data point menu of its `filterable`
+ * fields (`filterOnClick`).
  */
 export const timeLine: Extension = {
   id: 'timeLine',
@@ -42,9 +44,10 @@ function drawTimeLine(data: QueryResult, widget: WidgetOf<'timeLine'>, options: 
     format: { x: formatTipTime },
     lineWidth: TIP_LINE_WIDTH,
   };
+  const y = String(schema.requiredColumn(props.y.alias, 'y'));
   const lines: Plot.LineOptions = {
     x: schema.requiredColumn(props.x.alias, 'x'),
-    y: schema.requiredColumn(props.y.alias, 'y'),
+    y,
     z: props.zField?.alias,
     fx: props.fx?.alias,
     fy: props.fy?.alias,
@@ -56,37 +59,41 @@ function drawTimeLine(data: QueryResult, widget: WidgetOf<'timeLine'>, options: 
     clip: true,
   };
 
-  return Plot.plot({
-    height: props.height,
-    width: options.width,
-    marginLeft: props.marginLeft,
-    marginRight: props.marginRight,
-    marginBottom: props.marginBottom,
-    marginTop: props.marginTop,
-    x: {
-      label: timeAxisLabel(props.x.alias, range),
-      grid: false,
-      axis: true,
-      type: 'time',
-      domain: range ? [range.from, range.to] : undefined,
-    },
-    y: {
-      // An AutoBucket axis shows the values as they are (the time bars
-      // show them per second): lines usually show rates or ratios already.
-      label: props.y.alias,
-      grid: true,
-      axis: true,
-      tickFormat: formatMeasureTick,
-    },
-    color: props.color ?? {
-      legend: true,
-    },
-    marks: [
-      Plot.line(data, { ...lines, tip }),
-      filterOnClick(Plot.line, data, { ...lines, pointer, widget, ctx }),
-      timeCursor(options.timeCursor),
-      timeBrush(options.onTimeSelect),
-      Plot.ruleY([0]),
-    ],
+  return drawPlotWithLegend(props.strokeField?.alias, options, (keep) => {
+    // Plot infers the y domain before the filter; the lines left out without a y, so the axis fits the picked ones
+    const shown: Plot.LineOptions = keep ? { ...lines, filter: keep, y: (d: Record<string, unknown>) => (keep(d) ? Number(d[y] ?? NaN) : NaN) } : lines;
+    return {
+      height: props.height,
+      width: options.width,
+      marginLeft: props.marginLeft,
+      marginRight: props.marginRight,
+      marginBottom: props.marginBottom,
+      marginTop: props.marginTop,
+      x: {
+        label: timeAxisLabel(props.x.alias, range),
+        grid: false,
+        axis: true,
+        type: 'time',
+        domain: range ? [range.from, range.to] : undefined,
+      },
+      y: {
+        // An AutoBucket axis shows the values as they are (the time bars
+        // show them per second): lines usually show rates or ratios already.
+        label: props.y.alias,
+        grid: true,
+        axis: true,
+        tickFormat: formatMeasureTick,
+      },
+      color: props.color ?? {
+        legend: true,
+      },
+      marks: [
+        Plot.line(data, { ...shown, tip }),
+        filterOnClick(Plot.line, data, { ...shown, pointer, widget, ctx }),
+        timeCursor(options.timeCursor),
+        timeBrush(options.onTimeSelect),
+        Plot.ruleY([0]),
+      ],
+    };
   });
 }

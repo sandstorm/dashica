@@ -2,7 +2,8 @@
 // Tests for time-bar.ts: a time bar drawn from the widget's data; a click on a bar (also through the drag area above
 // it) showing the data point menu of its fill and facets, never its time bucket or measure, for the chart; always
 // those of the row the tip shows. The tip's time bucket in the viewer's time zone (here Berlin's), the axis naming it;
-// the time cursor the pointer on one time bar sets, drawn on every time bar.
+// the time cursor the pointer on one time bar sets, drawn on every time bar. The fills picked in the legend alone, kept
+// while the chart is drawn again, a click offering only theirs; Reset showing all.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle, widgetTestbed, dataUrlOf, type RecordedDataPointMenu } from '../../hosts/widgets/widgets-testing';
 import { anchor, clickAtPoint, clickMark, pointAt } from '../chart-library/plot-testing';
@@ -186,6 +187,56 @@ describe('timeBar', () => {
       expect(new Date(testbed.widgets.timeCursor.time!).toISOString()).toMatch(/^2026-10-31T20:0/);
       (pointedContainer.querySelector<SVGElement>('.d-time-cursor')!.ownerSVGElement!).dispatchEvent(new MouseEvent('pointerleave'));
       expect([cursorX(pointedContainer), cursorX(otherContainer)]).toEqual([undefined, undefined]);
+    });
+  });
+
+  describe('its legend', () => {
+    const T0 = Date.UTC(2026, 9, 29, 10);
+    const QUARTER = 15 * 60 * 1000;
+    const range = { 'X-Dashica-Resolved-Time-Range': JSON.stringify({ from: T0, to: T0 + 4 * QUARTER }) };
+    const rows = { time: [T0, T0, T0 + QUARTER], level: ['info', 'error', 'warn'], cnt: [3, 1, 5] };
+    const props = { x: { kind: 'expr', alias: 'time', xBucketSizeMs: QUARTER }, y: { kind: 'count', alias: 'cnt' }, fill: { kind: 'enum', alias: 'level' } } as const;
+    const render = async () => {
+      testbed.serve('/p/shop/api/1/query', rows, range);
+      const { widgetContainer } = testbed.render({ type: 'timeBar', props, dataUrl: '/p/shop/api/1', filterable: ['level'] });
+      testbed.resize(640);
+      testbed.scrollIntoView();
+      await settle();
+      return widgetContainer;
+    };
+    const bars = (widgetContainer: HTMLElement) => [...widgetContainer.querySelectorAll<SVGRectElement>('g[aria-label="rect"] rect')];
+    const click = async (widgetContainer: HTMLElement, label: string) => {
+      [...widgetContainer.querySelectorAll<HTMLButtonElement>('.d-legend-filter__entry, .d-legend-filter__reset')].find((buttonElement) => buttonElement.textContent?.trim() === label)!.click();
+      await settle();
+    };
+
+    it('shows the bars of the picked fills, more with each pick, all again on Reset', async () => {
+      const widgetContainer = await render();
+      expect(bars(widgetContainer)).toHaveLength(3);
+      await click(widgetContainer, 'warn');
+      expect(bars(widgetContainer)).toHaveLength(1);
+      await click(widgetContainer, 'error');
+      expect(bars(widgetContainer)).toHaveLength(2);
+      await click(widgetContainer, 'Reset');
+      expect(bars(widgetContainer)).toHaveLength(3);
+      expect(widgetContainer.querySelector('.d-legend-filter__reset')).toBeNull();
+    });
+
+    it('keeps the picks while the chart is drawn again, for another width or a refresh', async () => {
+      const widgetContainer = await render();
+      await click(widgetContainer, 'warn');
+      testbed.resize(320);
+      await settle();
+      testbed.query.refresh();
+      await settle();
+      expect(bars(widgetContainer)).toHaveLength(1);
+    });
+
+    it('offers on a click only the bars it shows', async () => {
+      const widgetContainer = await render();
+      await click(widgetContainer, 'error');
+      await clickMark(bars(widgetContainer)[0]);
+      expect(offers.at(-1)?.dataPoints).toEqual([{ field: 'level', value: 'error' }]);
     });
   });
 });

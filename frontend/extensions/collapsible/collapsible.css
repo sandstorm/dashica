@@ -17,6 +17,8 @@
 }
 
 .d-collapsible__chevron {
+  width: var(--icon-size);
+  height: var(--icon-size);
   opacity: 0.6;
   transition: transform var(--duration-fast);
 }

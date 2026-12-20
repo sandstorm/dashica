@@ -38,6 +38,8 @@
 
 .d-view__chevron {
   flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
   opacity: 0.6;
   transform: rotate(90deg);
   transition: transform var(--duration-fast);

@@ -531,6 +531,17 @@ ctx.showDataPointMenu(at, dataPoints)      // a click's data points ({field, val
   so (D28; since 9af, D38, without knowing what they mean: the `filters` extension's "ignores host = a" and
   "skipped: …"), nothing drawn for an answer without a table (a 204) *(proposed)*, menu button) is **one optional
   helper**, `new ChartFrame(widgetContainer, ctx, { draw })` (`chart-library`, since 9h); charts use it in one line, containers and markdown don't.
+- ✅ (2026-12-20) **A chart's legend narrows that chart, never the page.** A click on an entry adds its value to the
+  picked ones or takes it away; "Reset" (shown while some are picked) shows all again. The picks live in the
+  `ChartFrame` (`DrawOptions.legendSelection` / `onLegendSelect`, which draws again), in memory, as long as the widget;
+  the picks outlive a refresh: while the data lacks every one, the chart shows all and the legend names them ("Picked:
+  error (no data)") with Reset, and they narrow it again once their values return.
+  `chart-library/drawPlotWithLegend(field, options, keep => plotOptions)` draws it for the time bars, the time lines and both bar charts: the chart passes `keep` as its marks'
+  `filter` (tip and `filterOnClick` included, so they point only at rows shown). Plot infers the scales' domains
+  before that filter (documented), so the colors and the entries stay; the stacked bars' axis fits the picked ones by
+  itself, the time line maps the y of the rows left out to `NaN` for the same. The legend is ours, built from the
+  documented `plot.scale('color')` (an ordinal one; any other scale keeps Plot's legend, `plot.legend('color')`), not
+  Plot's HTML: that is why the legends of 6.8 stopped selecting (§3.8). The heatmaps' ramp is not filtered.
 - **Form widgets** (`CheckboxGroup`, `TextInput`) are ordinary widget extensions that read and write the query key
   `PARAMS` (`widget-library/params-state.ts`, `ctx.query.get(PARAMS)`, since 9w).
 

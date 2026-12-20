@@ -83,7 +83,7 @@ export class SideBar {
     buttonElement.dataset.testid = `wb-panel-toggle-${id}`;
     const actionsButtonElement: HTMLButtonElement = html`<button type="button" class="d-workbench__panel-actions" aria-label=${`${options.label} actions`}
       title="More actions" aria-haspopup="dialog" onclick=${() => this.owner.menus.showContextMenu(menu, { anchor: actionsButtonElement, title: options.label })}></button>`;
-    actionsButtonElement.append(createElement(Ellipsis, { width: 16, height: 16 }));
+    actionsButtonElement.append(createElement(Ellipsis));
     const headerContainer = html`<div class="d-workbench__panel-header" data-testid=${`wb-panel-header-${id}`}>
       <h2 class="d-workbench__panel-title" id=${`wb-panel-title-${id}-${suffix}`}>${options.label}</h2>${actionsButtonElement}
     </div>`;

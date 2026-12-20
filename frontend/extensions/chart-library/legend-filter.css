@@ -1,0 +1,55 @@
+/* See drawPlotWithLegend in legend-filter.ts. */
+
+/* the entries above the chart, wrapping, as Plot's swatches legend lays them out */
+.d-legend-filter__legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    min-height: var(--control-height);
+    margin-bottom: var(--space-1);
+    font-size: var(--text-xs);
+}
+
+.d-legend-filter__entry {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    transition: opacity var(--duration-fast);
+}
+
+.d-legend-filter__entry:hover {
+    text-decoration: underline;
+}
+
+.d-legend-filter__entry:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+}
+
+/* while some are picked, the others faded */
+.d-legend-filter__legend:has([aria-pressed='true']) .d-legend-filter__entry[aria-pressed='false'] {
+    opacity: var(--opacity-muted);
+}
+
+.d-legend-filter__swatch {
+    flex: none;
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: var(--radius-sm);
+}
+
+.d-legend-filter__absent {
+    color: var(--color-text-muted);
+}
+
+.d-legend-filter__reset {
+    height: auto;
+    font-size: inherit;
+}

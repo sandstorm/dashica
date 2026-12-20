@@ -76,7 +76,7 @@ button[aria-haspopup][aria-expanded='true'] { background: var(--color-accent-sub
 .d-workbench__quick-pick-check { display: none; }
 .d-workbench__quick-pick-list--checks .d-workbench__quick-pick-check { display: inline-block; width: 1.25em; color: var(--color-accent); }
 .d-workbench__quick-pick-icon { display: inline-flex; align-self: center; color: var(--color-text-muted); }
-.d-workbench__quick-pick-icon svg { width: 14px; height: 14px; }
+.d-workbench__quick-pick-icon svg { width: var(--icon-size-sm); height: var(--icon-size-sm); }
 .d-workbench__quick-pick-item:hover { background: var(--color-hover); }
 .d-workbench__quick-pick-item[aria-selected='true'] { background: var(--color-accent-subtle); }
 /* an entry that cannot be chosen: greyed, its tooltip says why */

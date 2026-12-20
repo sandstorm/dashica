@@ -87,17 +87,17 @@ class TimeRangePicker {
       type="button"
       class="d-button d-button--icon d-segmented__item"
       title="Shift back"
-      aria-label="Shift back">${createElement(ChevronLeft, { width: 16, height: 16 })}</button>`;
+      aria-label="Shift back">${createElement(ChevronLeft)}</button>`;
     const forwardButtonElement = html`<button
       type="button"
       class="d-button d-button--icon d-segmented__item"
       title="Shift forward"
-      aria-label="Shift forward">${createElement(ChevronRight, { width: 16, height: 16 })}</button>`;
+      aria-label="Shift forward">${createElement(ChevronRight)}</button>`;
     const zoomOutButtonElement = html`<button
       type="button"
       class="d-button d-button--icon d-segmented__item"
       title="Zoom out"
-      aria-label="Zoom out">${createElement(ZoomOut, { width: 16, height: 16 })}</button>`;
+      aria-label="Zoom out">${createElement(ZoomOut)}</button>`;
 
     this.#buttonElement.addEventListener('click', () => (this.#panelContainer.hidden ? this.open() : this.close()));
     formElement.addEventListener('submit', (event) => {
@@ -125,7 +125,7 @@ class TimeRangePicker {
   }
 
   draw(): void {
-    this.#buttonElement.replaceChildren(createElement(Clock, { width: 16, height: 16 }), this.#label(), createElement(ChevronDown, { width: 14, height: 14, class: 'd-time-picker__chevron' }));
+    this.#buttonElement.replaceChildren(createElement(Clock), this.#label(), createElement(ChevronDown, { class: 'd-time-picker__chevron' }));
     this.#drawQuickRanges();
   }
 

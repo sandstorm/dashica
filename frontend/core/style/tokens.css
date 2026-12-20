@@ -51,6 +51,8 @@
   --control-height: 28px;
   --control-padding-x: 8px;
   --icon-size: 16px;
+  --icon-size-sm: 14px;
+  --icon-size-xs: 12px;
 
   --radius-sm: 2px;
   --radius-md: 4px;
