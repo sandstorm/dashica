@@ -14,7 +14,8 @@ import './chart-frame.css';
  * (`d-chart-frame--muted`) while one of them says so, until the pointer, the focus or being the active widget brings it
  * back. An answer without a table (a 204) draws nothing; its decorations say why. It queries once the chart scrolls
  * into view, and again on each `onDidRequestRefresh` from then on; an answer to an older query is dropped. Each draw
- * gets the widget's time cursor, whose listeners end with the next draw. A chart's renderer returns it.
+ * gets the widget's time cursor, whose listeners end with the next draw, and the values picked in the chart's legend
+ * (`drawPlotWithLegend`), kept while the widget lives. A chart's renderer returns it.
  */
 export class ChartFrame {
   readonly #ctx: WidgetContext;
@@ -33,6 +34,7 @@ export class ChartFrame {
   readonly #onDidChangeTimeCursor: Disposable;
   /** Tells the last draw's listeners of the time cursor its change; another for each draw. */
   #timeCursorChanged = new EventEmitter<void>();
+  #legendSelection: ReadonlySet<unknown> = new Set();
   #visible = false;
   #width = 0;
   #result: QueryResult | undefined;
@@ -105,6 +107,11 @@ export class ChartFrame {
 
   readonly #onTimeSelect = (from: Date, to: Date) => this.#ctx.query.set(TIME, customRange(formatTime(from), formatTime(to)));
 
+  readonly #onLegendSelect = (selection: ReadonlySet<unknown>) => {
+    this.#legendSelection = selection;
+    void this.#draw();
+  };
+
   async #query(): Promise<void> {
     this.#running?.abort();
     const controller = (this.#running = new AbortController());
@@ -135,6 +142,8 @@ export class ChartFrame {
         width: this.#width,
         colorSchemeDark: this.#darkScheme.matches,
         onTimeSelect: this.#onTimeSelect,
+        legendSelection: this.#legendSelection,
+        onLegendSelect: this.#onLegendSelect,
         timeCursor: this.#drawnTimeCursor(),
       });
       if (turn !== this.#drawn) return;
@@ -197,6 +206,10 @@ export interface DrawOptions {
   readonly colorSchemeDark: boolean;
   /** Sets the page's time range to the range the viewer dragged across a time chart. */
   readonly onTimeSelect: (from: Date, to: Date) => void;
+  /** The values of the chart's color scale picked in its legend, whose rows alone it shows; empty: all of them. */
+  readonly legendSelection: ReadonlySet<unknown>;
+  /** Sets the values picked in the chart's legend and draws it again. */
+  readonly onLegendSelect: (selection: ReadonlySet<unknown>) => void;
   /** The time cursor the time charts share (`timeCursor`); its listeners end when the chart is drawn again or removed. */
   readonly timeCursor: TimeCursor;
 }

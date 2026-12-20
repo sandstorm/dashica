@@ -4,6 +4,7 @@ import type { QueryResult, WidgetContext } from '../../hosts/widgets/widgets';
 import type { DrawOptions } from './chart-frame';
 import { SchemaAnalyzer } from './schema';
 import { filterOnClick } from './filter-on-click';
+import { drawPlotWithLegend } from './legend-filter';
 import { formatMeasureTick } from './measure-axis';
 import { bucketSizeOf, resolvedTimeRangeOf, timeAxisLabel, timeBucketTip } from './time-axis';
 import { timeBrush } from './time-brush';
@@ -13,7 +14,8 @@ import { timeCursor } from './time-cursor';
  * A bar per time bucket (`x`) as high as its measure (`y`), stacked by `fill`, over the time range the server queried;
  * `thresholds` (an alert's, read by the alert chart) as red lines. The widget types `timeBar` and `alertDetail` draw
  * it. With `ctx` and `widget`, a click on a bar shows the data point menu of the widget's `filterable` fields (`filterOnClick`). The tip shows a
- * bar's time bucket first (`timeBucketTip`), the axis the time zone (`timeAxisLabel`).
+ * bar's time bucket first (`timeBucketTip`), the axis the time zone (`timeAxisLabel`). Its legend shows the fills the
+ * viewer picks (`drawPlotWithLegend`).
  *
  * The bucket size is the x field's, or the server's for an `AutoBucket` axis: the y axis then shows per second, since
  * a bucket size the server picks says nothing about the bars' height ("logs per 15 minutes or per 5?").
@@ -36,12 +38,12 @@ export function drawTimeBars(
   const buckets = range ? Math.floor((range.to - range.from) / xBucketSize) : undefined;
   // the tip points by x, at the bucket under the mouse, and so does a click (FilterOnClickOptions.pointer)
   const pointer = 'x';
+  // Alert queries ignore the time range. Without this filter, an old spike outside it would stretch the y axis.
+  const inRange = range ? (d: Record<string, number>) => d[x] + xBucketSize > range.from && d[x] < range.to : undefined;
   const bars: Plot.RectYOptions = {
     x1: x,
     x2: (d: Record<string, number>) => d[x] + xBucketSize,
     y: schema.requiredColumn(props.y.alias, 'y'),
-    // Alert queries ignore the time range. Without this filter, an old spike outside it would stretch the y axis.
-    filter: range ? (d: Record<string, number>) => d[x] + xBucketSize > range.from && d[x] < range.to : undefined,
     fx: props.fx?.alias,
     fy: props.fy?.alias,
     order: props.stack?.order,
@@ -55,37 +57,40 @@ export function drawTimeBars(
     insetLeft: buckets === undefined || props.fx ? 0 : buckets * 2 < options.width ? 1 : 0,
   };
 
-  return Plot.plot({
-    height: props.height,
-    width: options.width,
-    marginLeft: props.marginLeft,
-    marginRight: props.marginRight,
-    marginBottom: props.marginBottom,
-    marginTop: props.marginTop,
-    x: {
-      label: timeAxisLabel(props.x.alias, range),
-      grid: false,
-      axis: true,
-      type: 'time',
-      domain: range ? [range.from, range.to] : undefined,
-    },
-    y: {
-      label: props.y.alias + (perSecond ? ' / s' : ''),
-      grid: true,
-      axis: true,
-      transform: perSecond,
-      tickFormat: formatMeasureTick,
-    },
-    color: props.color ?? {
-      legend: true,
-    },
-    marks: [
-      Plot.rectY(data, { ...bars, tip: { ...timeBucketTip(x, xBucketSize, props.x.alias, props.tipChannels), pointer } }),
-      ctx && widget ? filterOnClick(Plot.rectY, data, { ...bars, pointer, widget, ctx }) : null,
-      timeCursor(options.timeCursor),
-      timeBrush(options.onTimeSelect),
-      Plot.ruleY([0]),
-      thresholds.length > 0 ? Plot.ruleY(thresholds, { stroke: 'red', strokeWidth: 2 }) : null,
-    ],
+  return drawPlotWithLegend(props.fill?.alias, options, (keep) => {
+    const shown: Plot.RectYOptions = { ...bars, filter: inRange && keep ? (d: Record<string, number>) => inRange(d) && keep(d) : (inRange ?? keep) };
+    return {
+      height: props.height,
+      width: options.width,
+      marginLeft: props.marginLeft,
+      marginRight: props.marginRight,
+      marginBottom: props.marginBottom,
+      marginTop: props.marginTop,
+      x: {
+        label: timeAxisLabel(props.x.alias, range),
+        grid: false,
+        axis: true,
+        type: 'time',
+        domain: range ? [range.from, range.to] : undefined,
+      },
+      y: {
+        label: props.y.alias + (perSecond ? ' / s' : ''),
+        grid: true,
+        axis: true,
+        transform: perSecond,
+        tickFormat: formatMeasureTick,
+      },
+      color: props.color ?? {
+        legend: true,
+      },
+      marks: [
+        Plot.rectY(data, { ...shown, tip: { ...timeBucketTip(x, xBucketSize, props.x.alias, props.tipChannels), pointer } }),
+        ctx && widget ? filterOnClick(Plot.rectY, data, { ...shown, pointer, widget, ctx }) : null,
+        timeCursor(options.timeCursor),
+        timeBrush(options.onTimeSelect),
+        Plot.ruleY([0]),
+        thresholds.length > 0 ? Plot.ruleY(thresholds, { stroke: 'red', strokeWidth: 2 }) : null,
+      ],
+    };
   });
 }

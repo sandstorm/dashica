@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Tests for time-line.ts: a line drawn from the widget’s data, in its stroke color or one per strokeField value; a
 // click on a line showing the data point menu of its zField and strokeField for the chart, also through the
-// drag area above it.
+// drag area above it; the lines picked in the legend alone, the y axis fitting them, also for 64-bit counts.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { settle, widgetTestbed, dataUrlOf, type RecordedDataPointMenu } from '../../hosts/widgets/widgets-testing';
 import { clickMark } from '../chart-library/plot-testing';
@@ -88,5 +88,18 @@ describe('timeLine', () => {
       await clickMark(lines(widgetContainer)[0], overlayContainer);
       expect(offers.map(({ dataPoints }) => dataPoints)).toEqual([[{ field: 'host', value: 'a' }]]);
     });
+  });
+
+  it('draws only the lines picked in its legend, the y axis fitting them', async () => {
+    testbed.serve('/p/shop/api/1/query', { time: [T0, T0 + QUARTER, T0, T0 + QUARTER], cnt: [3n, 5n, 1000n, 3000n], host: ['a', 'a', 'b', 'b'] });
+    const { widgetContainer } = testbed.render({ type: 'timeLine', props: { x: { kind: 'expr', alias: 'time', xBucketSizeMs: QUARTER }, y: { kind: 'count', alias: 'cnt' }, strokeField: { kind: 'expr', alias: 'host' } }, dataUrl: '/p/shop/api/1', filterable });
+    await inView();
+    const topTick = () => [...widgetContainer.querySelectorAll('svg g[aria-label="y-axis tick label"] text')].map((tick) => tick.textContent).at(-1);
+    const lineCount = () => widgetContainer.querySelectorAll('svg [aria-label="line"] path').length;
+    expect([lineCount(), topTick()]).toEqual([2, '3k']);
+    [...widgetContainer.querySelectorAll<HTMLButtonElement>('.d-legend-filter__entry')].find((entryElement) => entryElement.textContent?.trim() === 'a')!.click();
+    await settle();
+    expect(error(widgetContainer)).toBeUndefined();
+    expect([lineCount(), topTick()]).toEqual([1, '5']);
   });
 });
